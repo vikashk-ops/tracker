@@ -116,7 +116,7 @@ h4{margin:16px 0 4px;font:600 14px Inter,sans-serif;color:var(--mute)}
 .ros{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:12px}.ros img{width:48px;height:48px;flex:none}.ros p{margin:0;font-size:14.5px;line-height:1.35}
 .emp{text-align:center;color:var(--mute);padding:14px 0 24px}.emp img{height:120px;display:block;margin:0 auto 6px}
 .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-.rp th{font-size:11px!important;padding:7px 2px!important}.rp th.nm{width:20%!important}.rp th:first-child{border-radius:8px 0 0 0}.rp td{padding:9px 2px}
+.rp th{font-size:11px!important;padding:7px 2px!important}.rp th.nm{width:17%!important}.rp{font-size:12.5px}.rp th:first-child{border-radius:8px 0 0 0}.rp td{padding:9px 2px}
 @media(prefers-reduced-motion:reduce){.d{transition:none}}
 </style></head><body><div id="app"></div><script>{
 const KEY='ddt-state';
@@ -178,8 +178,8 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACICAYAAABdh9Y5AA
 const emptyR=t=>`<div class="emp"><img src="${ROS}" alt="Roshni"><p>${t}</p></div>`;
 const dd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const report=()=>{const to=TODAY,from=ui.rp==='m'?TODAY.slice(0,8)+'01':addD(TODAY,-6);const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&t.due>=from&&t.due<=to);
- const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n')return;req++;if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>t.due)lt++;else on++;if(sd&&t.given)days.push(Math.max(0,dd(t.given,sd)))}else pn++});
-  return {d,req,on,lt,pn,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
+ const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0,od=0;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n'||(v==='p'&&t.due>=TODAY))return;req++;if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>t.due)lt++;else on++;if(sd&&t.given)days.push(Math.max(0,dd(t.given,sd)))}else{pn++;od+=Math.max(0,dd(t.due,TODAY))}});
+  return {d,req,on,lt,pn,od,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
  return {from,to,rows,n:ts.length}};
 const SRCH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 
@@ -224,9 +224,9 @@ const panels={
 rpt:()=>{const r=report(),best=r.rows.filter(x=>x.pct!=null&&x.req).sort((a,b)=>b.pct-a.pct)[0];return `<section class="panel" id="rptbox"><div class="ph"><h3>Submission report</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div>
 <div class="dq noimg"><button class="chip ${ui.rp!=='m'?'on':''}" data-a="rp" data-v="w">Last 7 days</button><button class="chip ${ui.rp==='m'?'on':''}" data-a="rp" data-v="m">This month</button></div>
 <p class="hint" style="margin-bottom:8px">${esc(C.dept)} · ${esc(nice(r.from))} – ${esc(nice(r.to))} · ${r.n} data items due</p>
-<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Asked</th><th>On time</th><th>Late</th><th>Pend.</th><th>On-time</th><th>Avg days</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.req}</td><td>${x.on}</td><td>${x.lt}</td><td>${x.pn}</td><td><b style="color:${x.pct==null?'inherit':x.pct>=90?'var(--green)':x.pct>=70?'var(--amber)':'var(--red)'}">${x.pct==null?'–':x.pct+'%'}</b></td><td>${x.avg}</td></tr>`).join('')}</tbody></table></div>
+<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Asked</th><th>On time</th><th>Late</th><th>Pend.</th><th>On-time</th><th>Avg days</th><th>Delay days</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.req}</td><td>${x.on}</td><td>${x.lt}</td><td>${x.pn}</td><td><b style="color:${x.pct==null?'inherit':x.pct>=90?'var(--green)':x.pct>=70?'var(--amber)':'var(--red)'}">${x.pct==null?'–':x.pct+'%'}</b></td><td>${x.avg}</td><td style="color:${x.od?'var(--red)':'inherit'}">${x.od}</td></tr>`).join('')}</tbody></table></div>
 ${best?`<div class="ros" style="margin:12px 0 0"><img src="${AV}" alt=""><p><b>${esc(best.d)}</b> leads with ${best.pct}% data on time.</p></div>`:''}
-<p class="hint">Avg days = days from request to data received. Late = received after share-by date.</p>
+<p class="hint">Avg days = days from request to data received. Late = received after share-by date. Items due today count only once received. Delay days = total days pending items are past their date.</p>
 <div class="row noimg" style="margin-top:10px"><button class="btn pri" data-a="rpimg">Share as image</button><button class="btn" data-a="rptxt">Copy text</button></div></section>`},
 rep:()=>`<section class="panel"><div class="ph"><h3>Repeating items</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div><p class="hint">Changes apply from the next time the item comes.</p>
 <h4>Daily</h4>${S.daily.map((n,i)=>`<div class="rrow"><b>${esc(n)}</b>${stopB('daily',i)}</div>`).join('')||'<p class="hint">None</p>'}
@@ -317,7 +317,7 @@ document.addEventListener('click',e=>{
  else if(a==='shimg'){shareFlow('t',$('.tw'),'Data-status-'+(ui.date||TODAY)+'.png',b)}
  else if(a==='rpimg'){shareFlow('r',$('#rptbox'),'Submission-report-'+TODAY+'.png',b)}
  else if(a==='rp'){ui.rp=b.dataset.v;delete PEND.r;R()}
- else if(a==='rptxt'){const r=report(),out=['*Data submission report – '+C.dept+'*',nice(r.from)+' to '+nice(r.to),''];r.rows.forEach(x=>out.push(`${PN(x.d)}: ${x.on}/${x.req} on time${x.pct!=null?' ('+x.pct+'%)':''}, late ${x.lt}, pending ${x.pn}, avg ${x.avg} days`));navigator.clipboard.writeText(out.join('\n')).then(()=>{b.textContent='Copied'}).catch(()=>{b.textContent='Could not copy'})}
+ else if(a==='rptxt'){const r=report(),out=['*Data submission report – '+C.dept+'*',nice(r.from)+' to '+nice(r.to),''];r.rows.forEach(x=>out.push(`${PN(x.d)}: ${x.on}/${x.req} on time${x.pct!=null?' ('+x.pct+'%)':''}, late ${x.lt}, pending ${x.pn} (${x.od} delay days), avg ${x.avg} days`));navigator.clipboard.writeText(out.join('\n')).then(()=>{b.textContent='Copied'}).catch(()=>{b.textContent='Could not copy'})}
  else if(a==='close1'&&t){t.closed=true;save();L()}
  else if(a==='tcomp'){ui.tcomp=!ui.tcomp;L()}
  else if(a==='mydone'&&t){if(t.myDone){delete t.myDone;delete t.doneOn;delete t.fw}else{t.myDone=TODAY;t.doneOn=TODAY}prune();save();R()}
