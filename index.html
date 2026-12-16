@@ -104,7 +104,7 @@ h2{font:600 16.5px/1.3 Inter,sans-serif;margin:0}
 .tb tr.sub td{background:var(--sky);color:var(--navy);font-weight:600;text-align:left;padding:8px;font-size:12.5px;cursor:pointer}
 .tb tr.cd td{opacity:.75}
 .lg{font-size:12px;color:var(--mute);margin:8px 4px 0}.lg b{display:inline-block;width:18px;height:18px;border-radius:5px;text-align:center;line-height:18px;margin:0 4px 0 10px}.lg b:first-child{margin-left:0}
-.tbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;padding-bottom:6px}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:6px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,440px);background:var(--green);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:20;font-size:15px;line-height:1.35}
 .toast button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #fff;background:transparent;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
@@ -147,7 +147,8 @@ const done=t=>isMe(t)?!!t.myDone:pend(t).length===0;
 const isD=t=>S.daily.includes(t.name),isW=t=>S.weekly.some(w=>w.name===t.name),isM=t=>S.monthly.some(m=>m.name===t.name);
 const cur=t=>!(isD(t)&&t.given<TODAY);
 const skipped=(n,d)=>S.skip.includes(n+'|'+d);
-const mk=(p,n,due)=>({id:p+due+n.replace(/\W/g,'').slice(0,20),name:n,due,sched:due,given:TODAY,st:{},by:(S.byOf||{})[n]||''});
+{const seen={};S.tasks.forEach(t=>{if(!t.id||seen[t.id])t.id=(t.id||'x')+'-'+Math.random().toString(36).slice(2,7);seen[t.id]=1})}
+const mk=(p,n,due)=>({id:p+due+n.replace(/\W/g,'').slice(0,20)+Math.random().toString(36).slice(2,6),name:n,due,sched:due,given:TODAY,st:{},by:(S.byOf||{})[n]||''});
 /* daily */
 S.daily.forEach(n=>{if(!skipped(n,TODAY)&&!S.tasks.some(t=>t.name===n&&t.given===TODAY))S.tasks.push(mk('d',n,TODAY))});
 /* weekly: every 7 days from start date */
@@ -161,6 +162,8 @@ S.weekly.forEach(w=>{let start=w.start;if(!start){const td=new Date(TODAY+'T12:0
 S.monthly.forEach(m=>{const due=ym+'-'+pad(Math.min(m.day,last));let sh;if(m.show)sh=ym+'-'+pad(Math.min(m.show,last));else sh=addD(due,-7);if(m.from&&due<m.from)return;if(skipped(m.name,due))return;
  if(TODAY>=sh&&!S.tasks.some(t=>t.name===m.name&&((t.sched||t.due||'').slice(0,7)===ym||t.given>=sh)))S.tasks.push(mk('m',m.name,due))})})}
 S.tasks.forEach(t=>{if(done(t)&&!t.doneOn)t.doneOn=TODAY});
+/* a repeating item already done on/after this one's date covers it */
+const prune=()=>{S.tasks=S.tasks.filter(p=>{if(done(p)||!(isW(p)||isM(p))||!p.due)return true;const red=S.tasks.some(d=>d!==p&&d.name===p.name&&done(d)&&d.doneOn&&d.doneOn>=p.due);if(red){S.skip.push(p.name+'|'+p.due);if(p.sched)S.skip.push(p.name+'|'+p.sched)}return !red});};prune();
 const LBL={p:'Pending',s:'Sent',n:'N/A'},NEXT={p:'s',s:'n',n:'p'},MK={s:'✓',p:'✗',n:'–'};
 const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0;
 const wa=m=>'https://wa.me/?text='+encodeURIComponent(m);
@@ -310,14 +313,14 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,c=b.closest('[data-id]'),t=c&&S.tasks.find(x=>x.id===c.dataset.id);
  if(a!=='del')cDel=null;if(a!=='stopd'&&a!=='rstop')cStop=null;if(a!=='rsdo')cRes=false;if(a!=='cdel')cCol=null;
  const R=()=>render(),L=()=>renderList();
- if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}save();R()}
+ if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
  else if(a==='shimg'){shareFlow('t',$('.tw'),'Data-status-'+(ui.date||TODAY)+'.png',b)}
  else if(a==='rpimg'){shareFlow('r',$('#rptbox'),'Submission-report-'+TODAY+'.png',b)}
  else if(a==='rp'){ui.rp=b.dataset.v;delete PEND.r;R()}
  else if(a==='rptxt'){const r=report(),out=['*Data submission report – '+C.dept+'*',nice(r.from)+' to '+nice(r.to),''];r.rows.forEach(x=>out.push(`${PN(x.d)}: ${x.on}/${x.req} on time${x.pct!=null?' ('+x.pct+'%)':''}, late ${x.lt}, pending ${x.pn}, avg ${x.avg} days`));navigator.clipboard.writeText(out.join('\n')).then(()=>{b.textContent='Copied'}).catch(()=>{b.textContent='Could not copy'})}
  else if(a==='close1'&&t){t.closed=true;save();L()}
  else if(a==='tcomp'){ui.tcomp=!ui.tcomp;L()}
- else if(a==='mydone'&&t){if(t.myDone){delete t.myDone;delete t.doneOn;delete t.fw}else{t.myDone=TODAY;t.doneOn=TODAY}save();R()}
+ else if(a==='mydone'&&t){if(t.myDone){delete t.myDone;delete t.doneOn;delete t.fw}else{t.myDone=TODAY;t.doneOn=TODAY}prune();save();R()}
  else if(a==='fw'&&t){if(t.fw)delete t.fw;else t.fw=TODAY;save();R()}
  else if(a==='edit'&&t){ui.edit=t.id;ui.note=null;L()}
  else if(a==='ecancel'){ui.edit=null;L()}
