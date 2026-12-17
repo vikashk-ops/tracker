@@ -182,14 +182,15 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACICAYAAABdh9Y5AA
 const emptyR=t=>`<div class="emp"><img src="${ROS}" alt="Roshni"><p>${t}</p></div>`;
 const dd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const effDue=(x,d)=>{let g=0;while(isOff(x)&&g<90){x=addD(x,1);g++}return x};
-const calc=(from,to)=>{const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&t.due>=from&&t.due<=to);
+const YEST=addD(TODAY,-1);
+const calc=(from,to)=>{if(to>YEST)to=YEST;if(from>to)from=to;const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&t.due>=from&&t.due<=to);
  const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0,od=0,ld=0;for(let x=from;x<=to&&x<=TODAY;x=addD(x,1))if(!isOff(x)&&away(d,x))ld++;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n'||(v==='p'&&effDue(t.due,d)>=TODAY))return;req++;if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>effDue(t.due,d))lt++;else on++;if(sd&&t.given)days.push(wd(t.given,sd,d))}else{pn++;od+=wd(effDue(t.due,d),TODAY,d)}});
   return {d,req,on,lt,pn,od,ld,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
  return {from,to,rows,n:ts.length}};
-const report=()=>ui.rp==='c'?calc(ui.rf||addD(TODAY,-29),ui.rt||TODAY):calc(ui.rp==='m'?TODAY.slice(0,8)+'01':addD(TODAY,-6),TODAY);
+const report=()=>ui.rp==='c'?calc(ui.rf||addD(YEST,-29),ui.rt||YEST):calc(ui.rp==='m'?YEST.slice(0,8)+'01':addD(YEST,-6),YEST);
 const COLS=['#0057a8','#12a150','#e07b00','#8e44ad','#d92d20','#0097a7','#6d4c41','#c2185b'];
-const trend=()=>{const P=[];if(ui.rp==='m'){for(let k=5;k>=0;k--){const d=new Date(TODAY.slice(0,8)+'01T12:00:00');d.setMonth(d.getMonth()-k);const f=iso(d),e=new Date(d);e.setMonth(e.getMonth()+1);e.setDate(0);let t=iso(e);if(t>TODAY)t=TODAY;P.push({lab:MON[d.getMonth()],f,t})}}
- else{for(let k=7;k>=0;k--){const t=addD(TODAY,-7*k),f=addD(t,-6);P.push({lab:nice(f),f,t})}}
+const trend=()=>{const P=[];if(ui.rp==='m'){for(let k=5;k>=0;k--){const d=new Date(YEST.slice(0,8)+'01T12:00:00');d.setMonth(d.getMonth()-k);const f=iso(d),e=new Date(d);e.setMonth(e.getMonth()+1);e.setDate(0);let t=iso(e);if(t>YEST)t=YEST;P.push({lab:MON[d.getMonth()],f,t})}}
+ else{for(let k=7;k>=0;k--){const t=addD(YEST,-7*k),f=addD(t,-6);P.push({lab:nice(f),f,t})}}
  return P.map(p=>{const r=calc(p.f,p.t),q=r.rows.reduce((a,x)=>({req:a.req+x.req,on:a.on+x.on}),{req:0,on:0});return {lab:p.lab,rows:r.rows,all:q.req?Math.round(q.on*100/q.req):null}})};
 const chart=()=>{const T=trend(),n=T.length,W=340,H=210,L=32,Rr=10,Tp=10,B=34;const X=i=>L+i*(W-L-Rr)/(n-1),Y=v=>Tp+(100-v)/100*(H-Tp-B);
  const line=(vals,col,w,dash)=>{let d='',on=false;vals.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';on=true});return d?`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`+vals.map((v,i)=>v==null?'':`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${w>2?3.5:2.5}" fill="${col}"/>`).join(''):''};
@@ -244,14 +245,14 @@ const nextW=w=>{const s=w.start||TODAY;if(TODAY<=s)return s;const k=Math.ceil((n
 const panels={
 rpt:()=>{const r=report(),best=r.rows.filter(x=>x.pct!=null&&x.req).sort((a,b)=>b.pct-a.pct)[0];return `<section class="panel" id="rptbox"><div class="ph"><h3>Submission report</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div>
 <div class="dq noimg"><button class="chip ${!ui.rp||ui.rp==='w'?'on':''}" data-a="rp" data-v="w">Last 7 days</button><button class="chip ${ui.rp==='m'?'on':''}" data-a="rp" data-v="m">This month</button><button class="chip ${ui.rp==='c'?'on':''}" data-a="rp" data-v="c">Custom</button></div>
-${ui.rp==='c'?`<div class="noimg" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 8px"><div><label style="margin:0 0 4px;font-size:13px">From</label><input type="date" id="rp-f" value="${esc(ui.rf||addD(TODAY,-29))}"></div><div><label style="margin:0 0 4px;font-size:13px">To</label><input type="date" id="rp-t" value="${esc(ui.rt||TODAY)}"></div></div>`:''}
+${ui.rp==='c'?`<div class="noimg" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 8px"><div><label style="margin:0 0 4px;font-size:13px">From</label><input type="date" id="rp-f" value="${esc(ui.rf||addD(YEST,-29))}"></div><div><label style="margin:0 0 4px;font-size:13px">To</label><input type="date" id="rp-t" value="${esc(ui.rt||YEST)}" max="${YEST}"></div></div>`:''}
 <p class="hint" style="margin-bottom:8px">${esc(C.dept)} · ${esc(nice(r.from))} – ${esc(nice(r.to))} · ${r.n} data items due</p>
 <div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Asked</th><th>On time</th><th>Late</th><th>Pending</th><th>Leave days</th><th>Score</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.req}</td><td>${x.on}</td><td>${x.lt}</td><td>${x.pn}</td><td>${x.ld||'–'}</td><td><b style="color:${x.pct==null?'inherit':x.pct>=90?'var(--green)':x.pct>=70?'var(--amber)':'var(--red)'}">${x.pct==null?'–':x.pct+'%'}</b></td></tr>`).join('')}</tbody></table></div>
 <button class="lk noimg" data-a="rdet">${ui.rdet?'▾ Hide details':'▸ More details (reply time, days late)'}</button>
 ${ui.rdet?`<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Reply time (days)</th><th>Days late (pending)</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.avg}</td><td style="color:${x.od?'var(--red)':'inherit'}">${x.od}</td></tr>`).join('')}</tbody></table></div><p class="hint">Reply time = average working days from request to data received. Days late = total working days the pending items are past their date.</p>`:''}
 ${chart()}
 ${best?`<div class="ros" style="margin:12px 0 0"><img src="${AV}" alt=""><p><b>${esc(best.d)}</b> leads with ${best.pct}% data on time.</p></div>`:''}
-<p class="hint">Score = On time ÷ Asked. Late = received after the share-by date. Saturday, Sunday and holidays are not counted. Leave days are shown for information only – they do not change the score. Items due today count once received.</p>
+<p class="hint">Score = On time ÷ Asked. Late = received after the share-by date. Saturday, Sunday and holidays are not counted. Leave days are shown for information only – they do not change the score. Today is not included – the report runs till yesterday.</p>
 <div class="row noimg" style="margin-top:10px"><button class="btn pri" data-a="rpimg">Share as image</button><button class="btn" data-a="rptxt">Copy text</button></div></section>`},
 rep:()=>`<section class="panel"><div class="ph"><h3>Repeating items</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div><p class="hint">Changes apply from the next time the item comes.</p>
 <h4>Daily</h4>${S.daily.map((n,i)=>`<div class="rrow"><b>${esc(n)}</b>${stopB('daily',i)}</div>`).join('')||'<p class="hint">None</p>'}
