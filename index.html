@@ -168,6 +168,7 @@ S.monthly.forEach(m=>{const due=ym+'-'+pad(Math.min(m.day,last));let sh;if(m.sho
 S.tasks.forEach(t=>{if(done(t)&&!t.doneOn)t.doneOn=TODAY});
 /* a repeating item already done on/after this one's date covers it */
 const prune=()=>{S.tasks=S.tasks.filter(p=>{if(done(p)||!(isW(p)||isM(p))||!p.due)return true;const red=S.tasks.some(d=>d!==p&&d.name===p.name&&done(d)&&d.doneOn&&d.doneOn>=p.due);if(red){S.skip.push(p.name+'|'+p.due);if(p.sched)S.skip.push(p.name+'|'+p.sched)}return !red});};prune();
+S.tasks=S.tasks.filter(t=>!(isD(t)&&t.due&&isOff(t.due)&&!Object.values(t.st||{}).includes('s')&&!t.myDone));
 const LBL={p:'Pending',s:'Sent',n:'N/A'},NEXT={p:'s',s:'n',n:'p'},MK={s:'✓',p:'✗',n:'–'};
 const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0;
 const wa=m=>'whatsapp://send?text='+encodeURIComponent(m);
@@ -183,7 +184,7 @@ const emptyR=t=>`<div class="emp"><img src="${ROS}" alt="Roshni"><p>${t}</p></di
 const dd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const effDue=(x,d)=>{let g=0;while(isOff(x)&&g<90){x=addD(x,1);g++}return x};
 const YEST=addD(TODAY,-1);
-const calc=(from,to)=>{if(to>YEST)to=YEST;if(from>to)from=to;const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&t.due>=from&&t.due<=to);
+const calc=(from,to)=>{if(to>YEST)to=YEST;if(from>to)from=to;const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&!(isD(t)&&isOff(t.due))&&t.due>=from&&t.due<=to);
  const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0,od=0,ld=0;for(let x=from;x<=to&&x<=TODAY;x=addD(x,1))if(!isOff(x)&&away(d,x))ld++;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n'||(v==='p'&&effDue(t.due,d)>=TODAY))return;req++;if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>effDue(t.due,d))lt++;else on++;if(sd&&t.given)days.push(wd(t.given,sd,d))}else{pn++;od+=wd(effDue(t.due,d),TODAY,d)}});
   return {d,req,on,lt,pn,od,ld,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
  return {from,to,rows,n:ts.length}};
