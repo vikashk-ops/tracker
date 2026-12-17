@@ -85,7 +85,7 @@ h2{font:600 16.5px/1.3 Inter,sans-serif;margin:0}
 .mi small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .tw{background:#fff;border-radius:14px;padding:10px 6px;border:1px solid var(--line)}
 .tt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 4px 8px}.tt span{font-size:12px;color:var(--mute)}
-.dp{display:flex;align-items:center;gap:6px}.dp h3{font-size:16px}
+.dp{display:flex;align-items:center;gap:6px}.dp h3{font-size:16px}.dpk{position:relative;display:block;margin:0;cursor:pointer}.dpk input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer}
 .dpb{width:36px;height:36px;flex:none;border-radius:18px;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;line-height:1;cursor:pointer}.dpb:disabled{opacity:.3}
 .tws{overflow-x:auto}
 .tb{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
@@ -235,7 +235,7 @@ const table=()=>{const D=ui.date||TODAY,past=D<TODAY;
  const op=rows.filter(t=>!t.closed),cl=rows.filter(t=>t.closed);
  const many=S.districts.length>5,cols=S.districts.length+2;
  const rowH=(t,i)=>`<tr data-id="${esc(t.id)}" class="${done(t)?'dn':''} ${t.closed?'cd':''}"><td class="sn">${i+1}</td><td class="nm">${esc(t.name)} <small class="${late(t)?'lt':''}">· ${esc(isD(t)?'Daily':done(t)?'Done':'Share by '+byTxt(t))}</small>${done(t)&&!t.closed?'<br><button class="mv" data-a="close1">Move to completed</button>':''}</td>${S.districts.map(d=>{const v=stOf(t,d),nt=(t.nt||{})[d];return `<td><button class="tc ${v}" data-a="tog" data-d="${esc(d)}" aria-label="${esc(d)}: ${LBL[v]}${nt?' – '+esc(nt):''}">${MK[v]}${nt?'<i></i>':''}</button></td>`}).join('')}</tr>`;
- return `<section class="tw"><div class="tt"><div class="dp"><button class="dpb" data-a="dprev" aria-label="Previous day">‹</button><h3>Data status · ${esc(nice(D))}</h3><button class="dpb" data-a="dnext" aria-label="Next day" ${past?'':'disabled'}>›</button></div><span>${esc(C.dept)}</span></div>
+ return `<section class="tw"><div class="tt"><div class="dp"><button class="dpb" data-a="dprev" aria-label="Previous day">‹</button><label class="dpk"><h3>Data status · ${esc(nice(D))} <span class="noimg" style="font-size:12px;color:var(--blue)">▾</span></h3><input type="date" id="dpick" value="${D}" max="${TODAY}" aria-label="Pick date"></label><button class="dpb" data-a="dnext" aria-label="Next day" ${past?'':'disabled'}>›</button>${past?'<button class="lk noimg" data-a="dtoday" style="margin-left:4px">Today</button>':''}</div><span>${esc(C.dept)}</span></div>
 <div class="tws"><table class="tb ${many?'many':''}"><thead><tr><th class="sn">#</th><th class="nm">Data</th>${S.districts.map(d=>`<th>${esc(d)}</th>`).join('')}</tr></thead><tbody>
 ${op.length?op.map(rowH).join(''):`<tr><td colspan="${cols}" class="empty">${cl.length?'<b style="color:var(--green)">✓ All data received</b>':past?'No data recorded for this day':'Nothing pending'}</td></tr>`}
 ${cl.length?`<tr class="sub" data-a="tcomp"><td colspan="${cols}">${ui.tcomp?'▾':'▸'} Completed${past?'':' today'} (${cl.length})</td></tr>${ui.tcomp?cl.map((t,i)=>rowH(t,op.length+i)).join(''):''}`:''}
@@ -365,7 +365,7 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,c=b.closest('[data-id]'),t=c&&S.tasks.find(x=>x.id===c.dataset.id);
  if(a!=='del')cDel=null;if(a!=='stopd'&&a!=='rstop')cStop=null;if(a!=='rsdo')cRes=false;if(a!=='cdel')cCol=null;
  const R=()=>render(),L=()=>renderList();
- if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
+ if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=(ui.view==='table'&&ui.date&&ui.date<TODAY&&(!t.given||ui.date>=t.given))?ui.date:TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
  else if(a==='shimg'){shareFlow('t',$('.tw'),'Data-status-'+(ui.date||TODAY)+'.png',b)}
  else if(a==='rpimg'){shareFlow('r',$('#rptbox'),'Submission-report-'+TODAY+'.png',b)}
  else if(a==='rp'){ui.rp=b.dataset.v;delete PEND.r;R()}
@@ -409,6 +409,7 @@ document.addEventListener('click',e=>{
  else if(a==='rem'&&t){ui.msg=taskMsg(t);R()}
  else if(a==='all'){ui.msg=allMsg();R()}
  else if(a==='view'){ui.view=ui.view==='table'?'cards':'table';try{localStorage.setItem('ddt-view',ui.view)}catch(e){}R()}
+ else if(a==='dtoday'){ui.date=null;L()}
  else if(a==='dprev'){ui.date=addD(ui.date||TODAY,-1);L()}
  else if(a==='dnext'){ui.date=addD(ui.date||TODAY,1);if(ui.date>TODAY)ui.date=TODAY;L()}
  else if(a==='setdue'){$('#du').value=b.dataset.v}
@@ -420,6 +421,7 @@ document.addEventListener('change',e=>{const el=e.target,c=el.classList;if(!c)re
  if(c.contains('buin')){S.bus=S.bus||{};const v=el.value.trim();if(v)S.bus[el.dataset.d]=v;else delete S.bus[el.dataset.d];save();return}
  if(c.contains('sgf')){const k=el.dataset.k,v=el.value.trim();if(v||k==='dept'){C[k]=v||(k==='unit'?'District':v);if(k==='unit'&&C.pre==='D-'&&v!=='District')C.pre='';save();render()}return}
  if(c.contains('cname')){const i=+el.dataset.i,old=S.districts[i],v=el.value.trim();if(v&&v!==old&&!S.districts.includes(v)){S.districts[i]=v;if(S.bus&&old in S.bus){S.bus[v]=S.bus[old];delete S.bus[old]}S.away.forEach(a=>{if(a.d===old)a.d=v});S.tasks.forEach(t=>{['st','nt'].forEach(k=>{if(t[k]&&old in t[k]){t[k][v]=t[k][old];delete t[k][old]}})});save()}render();return}
+ if(el.id==='dpick'){const v=el.value;if(v){ui.date=v>TODAY?TODAY:v;if(ui.date===TODAY)ui.date=null;renderList()}return}
  if(el.id==='rp-f'||el.id==='rp-t'){if(el.value){ui[el.id==='rp-f'?'rf':'rt']=el.value;delete PEND.r;R()}return}
  if(c.contains('rws')){const w=S.weekly[+el.dataset.i];if(w&&el.value){w.start=el.value;delete w.dow;save();render()}return}
  const i=+el.dataset.i,v=+el.value;
