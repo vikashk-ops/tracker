@@ -107,6 +107,7 @@ h2{font:600 16.5px/1.3 Inter,sans-serif;margin:0}
 .tbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:calc(14px + env(safe-area-inset-top))!important;padding-bottom:6px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,440px);background:var(--green);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:20;font-size:15px;line-height:1.35}
 .toast button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #fff;background:transparent;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.mdl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.mdl input{width:auto;min-width:130px;padding:6px 8px;font-size:14px}
 .rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .rrow b{flex:1 1 100%;font-weight:500;font-size:15px}
 .rrow select,.rrow input{width:auto;min-height:40px;padding:4px 8px}.rrow input[type=number]{width:68px}
@@ -161,9 +162,12 @@ S.weekly.forEach(w=>{let start=w.start;if(!start){const td=new Date(TODAY+'T12:0
   if(skipped(w.name,due))return;
   if(!S.tasks.some(t=>t.name===w.name&&(t.sched===due||t.due===due||t.given>=due)))S.tasks.push(mk('w',w.name,due))});
 /* monthly */
+const nextDue=m=>{let Y=+TODAY.slice(0,4),M=+TODAY.slice(5,7);const f=()=>Y+'-'+pad(M)+'-'+pad(Math.min(m.day,new Date(Y,M,0).getDate()));let d=f();if(d<TODAY){M++;if(M>12){M=1;Y++}d=f()}return d};
+const shOf=(m,due)=>{if(m.before!=null)return addD(due,-m.before);if(!m.show)return addD(due,-7);let Y=+due.slice(0,4),M=+due.slice(5,7);if(m.show>m.day){M--;if(M<1){M=12;Y--}}const last=new Date(Y,M,0).getDate();return Y+'-'+pad(M)+'-'+pad(Math.min(m.show,last))};
+S.tasks=S.tasks.filter(t=>{if(!isM(t)||done(t)||t.myDone||Object.values(t.st||{}).includes('s'))return true;const m=S.monthly.find(x=>x.name===t.name),d=t.sched||t.due;return !(m&&d&&TODAY<shOf(m,d))});
 {const y=+TODAY.slice(0,4),mo=+TODAY.slice(5,7);
 [0,1].forEach(k=>{const Y=y+Math.floor((mo-1+k)/12),M=(mo-1+k)%12+1,last=new Date(Y,M,0).getDate(),ym=Y+'-'+pad(M);
-S.monthly.forEach(m=>{const due=ym+'-'+pad(Math.min(m.day,last));let sh;if(m.show)sh=ym+'-'+pad(Math.min(m.show,last));else sh=addD(due,-7);if(m.from&&due<m.from)return;if(skipped(m.name,due))return;
+S.monthly.forEach(m=>{const due=ym+'-'+pad(Math.min(m.day,last));const sh=shOf(m,due);if(m.from&&due<m.from)return;if(skipped(m.name,due))return;
  if(TODAY>=sh&&!S.tasks.some(t=>t.name===m.name&&((t.sched||t.due||'').slice(0,7)===ym||t.given>=sh)))S.tasks.push(mk('m',m.name,due))})})}
 S.tasks.forEach(t=>{if(done(t)&&!t.doneOn)t.doneOn=TODAY});
 /* a repeating item already done on/after this one's date covers it */
@@ -259,7 +263,7 @@ ${best?`<div class="ros" style="margin:12px 0 0"><img src="${AV}" alt=""><p>${be
 rep:()=>`<section class="panel"><div class="ph"><h3>Repeating items</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div><p class="hint">Changes apply from the next time the item comes.</p>
 <h4>Daily</h4>${S.daily.map((n,i)=>`<div class="rrow"><b>${esc(n)}</b>${stopB('daily',i)}</div>`).join('')||'<p class="hint">None</p>'}
 <h4>Weekly – every 7 days from the date you set</h4>${S.weekly.map((w,i)=>`<div class="rrow"><b>${esc(w.name)}</b>Next on <input type="date" class="rws" data-i="${i}" value="${esc(nextW(w))}" aria-label="Next date"> (${WD[new Date(nextW(w)+'T12:00:00').getDay()].slice(0,3)}) ${stopB('weekly',i)}</div>`).join('')||'<p class="hint">None</p>'}
-<h4>Monthly</h4><p class="hint">Shows from: leave blank to show 7 days before the due day.</p>${S.monthly.map((m,i)=>`<div class="rrow"><b>${esc(m.name)}</b>Due day <input type="number" class="rmd" data-i="${i}" min="1" max="31" inputmode="numeric" value="${m.day}" aria-label="Due day"> Shows from <input type="number" class="rms" data-i="${i}" min="1" max="31" inputmode="numeric" value="${m.show||''}" placeholder="auto" aria-label="Shows from day">${stopB('monthly',i)}</div>`).join('')||'<p class="hint">None</p>'}</section>`,
+<h4>Monthly</h4><p class="hint">Pick the next share-by date and the date it should start showing. It repeats the same way every month.</p>${S.monthly.map((m,i)=>{const nd=nextDue(m);return `<div class="rrow"><b>${esc(m.name)}</b><span class="mdl">Share by <input type="date" class="rmdd" data-i="${i}" value="${nd}" aria-label="Next share-by date"></span><span class="mdl">Shows from <input type="date" class="rmsd" data-i="${i}" value="${shOf(m,nd)}" max="${nd}" aria-label="Shows from date"></span>${stopB('monthly',i)}</div>`}).join('')||'<p class="hint">None</p>'}</section>`,
 bk:()=>`<section class="panel"><div class="ph"><h3>Backup &amp; restore</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div><p class="hint">Your data is kept only on this phone. Save a backup now and then.</p>
 <div class="row" style="margin-top:10px"><button class="btn pri" data-a="bksave">Save backup file</button><button class="btn" data-a="bkcopy">Copy backup code</button></div>
 <label for="rsf">Restore from backup file</label><input type="file" id="rsf" accept=".json,.txt,application/json,text/plain">
@@ -316,7 +320,7 @@ function render(){
  <div class="ros"><img src="${AV}" alt="Roshni"><p>${ov?`<b>${ov} item${ov>1?'s':''} overdue.</b> Send a reminder today.`:td?`<b>${td} item${td>1?'s':''} due today.</b> Let's finish them on time.`:'<b>All caught up!</b> Nothing overdue today.'}</p></div>
  ${(()=>{const dw=new Date(TODAY+'T12:00:00').getDay();return S.tasks.length&&S.lastBk!==TODAY&&(dw===5||!S.lastBk||dd(S.lastBk,TODAY)>7)?`<div class="ros"><img src="${AV}" alt=""><p style="flex:1"><b>Backup time!</b> Save a copy of your data.</p><button class="btn pri" style="flex:none;min-height:40px" data-a="open" data-v="bk">Backup</button></div>`:''})()}
  <div class="score">${S.districts.map(d=>{const n=open.filter(t=>stOf(t,d)==='p').length;return `<div class="sc ${n?'':'z'}"><b>${n}</b><span>${esc(d)} pending${away(d,TODAY)?' · '+esc(away(d,TODAY).why.toLowerCase()):''}</span></div>`}).join('')}</div>
- <div class="row" style="margin-top:12px"><button class="btn pri" data-a="all" ${open.length?'':'disabled'}>Remind all</button><button class="btn" data-a="padd">+ Add</button><button class="btn" data-a="view">${ui.view==='table'?'Card view':'Table view'}</button><button class="btn" data-a="tmr">Tomorrow's list</button></div>
+ <div class="row" style="margin-top:12px"><button class="btn pri" data-a="all" ${open.length?'':'disabled'}>Remind all</button><button class="btn" data-a="padd">+ Add</button><button class="btn" data-a="view">${ui.view==='table'?'Card view':'Table view'}</button><button class="btn" data-a="tmr">Tomorrow's list</button><button class="btn" data-a="upc">Upcoming list</button></div>
  ${ui.panel&&panels[ui.panel]?'<div style="margin-top:12px">'+panels[ui.panel]()+'</div>':''}
  <div class="srch" style="margin-top:12px">${SRCH}<input type="search" id="q" placeholder="Search data, department…" value="${esc(ui.q)}" aria-label="Search"></div></div>
  <main class="band list" id="lst"></main><datalist id="bylist">${bys().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
@@ -335,6 +339,14 @@ function taskMsg(t){return `Reminder: *${t.name}*\nPending from ${pend(t).map(d=
 function allMsg(){const open=S.tasks.filter(t=>cur(t)&&!isMe(t)&&!done(t)).sort(byDue),out=['Dear All, the following data is still pending. Kindly share at the earliest:'];
  S.districts.forEach(d=>{const l=open.filter(t=>stOf(t,d)==='p');if(l.length){out.push('','*'+PN(d)+'*'+(away(d,TODAY)?PL(d).slice(PN(d).length):''));l.forEach((t,i)=>out.push(`${i+1}. ${t.name} – by ${byTxt(t)}`))}});return out.join('\n')}
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function upMsg(){const E=addD(TODAY,7),L=[],seen=new Set();
+ const add=(n,due,kind,by,ds)=>{if(S.mine.includes(n)||isD({name:n}))return;const k=n+'|'+due;if(seen.has(k))return;seen.add(k);L.push({n,due,kind,by,ds})};
+ S.tasks.filter(t=>!isMe(t)&&!isD(t)&&!done(t)&&t.due&&t.due>TODAY).forEach(t=>{const ds=pend(t);add(t.name,t.due,rep(t),t.by,ds.length<S.districts.length?ds:null)});
+ for(let x=addD(TODAY,1);x<=E;x=addD(x,1))S.weekly.forEach(w=>{if(w.start&&x>=w.start&&dd(w.start,x)%7===0)add(w.name,x,'Weekly',(S.byOf||{})[w.name],null)});
+ L.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
+ const out=['*Upcoming data – kindly arrange in time:*'];
+ if(L.length)L.forEach((x,i)=>out.push(`${i+1}. ${x.n}${x.kind?' – '+x.kind.toLowerCase():''}${x.by?' (asked by '+x.by+')':''} – by ${nice(x.due)}${x.ds?' (pending: '+x.ds.map(PN).join(', ')+')':''}`));else out.push('No upcoming data.');
+ return out.join('\n')}
 function tomMsg(){let N=addD(TODAY,1),g=0;while(isOff(N)&&g<30){N=addD(N,1);g++}
  const L=[],seen=new Set();const add=(n,due,kind,by)=>{if(S.mine.includes(n)||isD({name:n}))return;const k=n+'|'+due;if(seen.has(k))return;seen.add(k);L.push({n,due,kind,by})};
  S.tasks.filter(t=>!isMe(t)&&!isD(t)&&!done(t)&&t.due>TODAY&&t.due<=N).forEach(t=>add(t.name,t.due,rep(t),t.by));
@@ -402,6 +414,7 @@ document.addEventListener('click',e=>{
  else if(a==='aadd'){const d=$('#aw-d').value,f=$('#aw-f').value,t2=$('#aw-t').value;if(d&&f){S.away.push({d,why:$('#aw-r').value,from:f,to:t2&&t2>=f?t2:''});save()}R()}
  else if(a==='adel'){S.away.splice(+b.dataset.i,1);ui.aedit=null;save();R()}
  else if(a==='tmr'){ui.msg=tomMsg();R()}
+ else if(a==='upc'){ui.msg=upMsg();R()}
  else if(a==='hadd'){const v=$('#hnew').value;if(v&&!S.hol.includes(v)){S.hol.push(v);save()}R()}
  else if(a==='hdel'){S.hol=S.hol.filter(h=>h!==b.dataset.v);save();R()}
  else if(a==='cadd'){const v=$('#cnew').value.trim();if(v&&!S.districts.includes(v)){S.districts.push(v);save()}R()}
@@ -426,8 +439,10 @@ document.addEventListener('change',e=>{const el=e.target,c=el.classList;if(!c)re
  if(el.id==='rp-f'||el.id==='rp-t'){if(el.value){ui[el.id==='rp-f'?'rf':'rt']=el.value;delete PEND.r;R()}return}
  if(c.contains('rws')){const w=S.weekly[+el.dataset.i];if(w&&el.value){w.start=el.value;delete w.dow;save();render()}return}
  const i=+el.dataset.i,v=+el.value;
- if(c.contains('rmd')&&S.monthly[i]&&v>=1&&v<=31){const m=S.monthly[i];m.day=v;if(m.show&&m.show>v)delete m.show;m.from=TODAY;save();render()}
- else if(c.contains('rms')&&S.monthly[i]){const m=S.monthly[i];if(el.value==='')delete m.show;else if(v>=1&&v<=31){if(v>=m.day)delete m.show;else m.show=v}m.from=TODAY;save();render()}
+ if(c.contains('rmdd')&&S.monthly[i]&&el.value){const m=S.monthly[i],b=m.before!=null?m.before:null;if(b==null){m.before=Math.max(0,Math.round((new Date(nextDue(m)+'T12:00:00')-new Date(shOf(m,nextDue(m))+'T12:00:00'))/864e5))}m.day=+el.value.slice(8,10);delete m.show;m.from=TODAY;save();render()}
+ else if(c.contains('rmsd')&&S.monthly[i]&&el.value){const m=S.monthly[i],nd=nextDue(m);m.before=Math.max(0,Math.round((new Date(nd+'T12:00:00')-new Date(el.value+'T12:00:00'))/864e5));delete m.show;m.from=TODAY;save();render()}
+ else if(c.contains('rmd')&&S.monthly[i]&&v>=1&&v<=31){const m=S.monthly[i];m.day=v;m.from=TODAY;save();render()}
+ else if(c.contains('rms')&&S.monthly[i]){const m=S.monthly[i];if(el.value==='')delete m.show;else if(v>=1&&v<=31)m.show=v;m.from=TODAY;save();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;renderList()}
  else if(e.target.id==='msg'){ui.msg=e.target.value;$('#wa').href=wa(ui.msg);$('#cp').textContent='Copy'}});
