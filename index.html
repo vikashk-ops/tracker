@@ -339,10 +339,10 @@ function taskMsg(t){return `Reminder: *${t.name}*\nPending from ${pend(t).map(d=
 function allMsg(){const open=S.tasks.filter(t=>cur(t)&&!isMe(t)&&!done(t)).sort(byDue),out=['Dear All, the following data is still pending. Kindly share at the earliest:'];
  S.districts.forEach(d=>{const l=open.filter(t=>stOf(t,d)==='p');if(l.length){out.push('','*'+PN(d)+'*'+(away(d,TODAY)?PL(d).slice(PN(d).length):''));l.forEach((t,i)=>out.push(`${i+1}. ${t.name} – by ${byTxt(t)}`))}});return out.join('\n')}
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function upMsg(){const E=addD(TODAY,7),L=[],seen=new Set();
+function upMsg(){let N=addD(TODAY,1),g=0;while(isOff(N)&&g<30){N=addD(N,1);g++}const L=[],seen=new Set();
  const add=(n,due,kind,by,ds)=>{if(S.mine.includes(n)||isD({name:n}))return;const k=n+'|'+due;if(seen.has(k))return;seen.add(k);L.push({n,due,kind,by,ds})};
- S.tasks.filter(t=>!isMe(t)&&!isD(t)&&!done(t)&&t.due&&t.due>TODAY).forEach(t=>{const ds=pend(t);add(t.name,t.due,rep(t),t.by,ds.length<S.districts.length?ds:null)});
- for(let x=addD(TODAY,1);x<=E;x=addD(x,1))S.weekly.forEach(w=>{if(w.start&&x>=w.start&&dd(w.start,x)%7===0)add(w.name,x,'Weekly',(S.byOf||{})[w.name],null)});
+ S.tasks.filter(t=>!isMe(t)&&!isD(t)&&!done(t)&&t.due&&t.due>TODAY&&(!isW(t)||t.due<=N)).forEach(t=>{const ds=pend(t);add(t.name,t.due,rep(t),t.by,ds.length<S.districts.length?ds:null)});
+ for(let x=addD(TODAY,1);x<=N;x=addD(x,1))S.weekly.forEach(w=>{if(w.start&&x>=w.start&&dd(w.start,x)%7===0)add(w.name,x,'Weekly',(S.byOf||{})[w.name],null)});
  L.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
  const out=['*Upcoming data – kindly arrange in time:*'];
  if(L.length)L.forEach((x,i)=>out.push(`${i+1}. ${x.n}${x.kind?' – '+x.kind.toLowerCase():''}${x.by?' (asked by '+x.by+')':''} – by ${nice(x.due)}${x.ds?' (pending: '+x.ds.map(PN).join(', ')+')':''}`));else out.push('No upcoming data.');
