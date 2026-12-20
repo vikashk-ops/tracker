@@ -62,6 +62,8 @@ h2{font:600 16.5px/1.3 Inter,sans-serif;margin:0}
 .d b{font:700 15px Inter,sans-serif}.d span{font-size:12px}
 .d.p{background:var(--rbg);border:1.5px solid #f3b4ae;color:var(--ink)}.d.p span{color:var(--red);font-weight:600}
 .d.s{background:var(--green);border:1.5px solid var(--green);color:#fff}
+.d.m{background:#1f5fbf;border:1.5px solid #1f5fbf;color:#fff}.d.f{background:#fff1dc;border:1.5px solid #f5c98a;color:var(--ink)}.d.f span{color:#b45309;font-weight:600}
+.bur{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}.bur b{color:var(--ink)}.bub{border:0;border-radius:8px;padding:6px 10px;font:600 13px Inter,sans-serif;cursor:pointer}.bub.s{background:var(--green);color:#fff}.bub.p{background:var(--rbg);color:var(--red)}
 .d.n{background:var(--na);border:1.5px dashed #c3cfdc;color:var(--mute)}
 .nt{font-size:11.5px;color:var(--amber);line-height:1.25;text-align:center;overflow-wrap:anywhere}
 .cf{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:6px}
@@ -98,7 +100,7 @@ h2{font:600 16.5px/1.3 Inter,sans-serif;margin:0}
 .tb tr.dn td{background:var(--gbg)}
 .mv{display:inline-block;margin-top:3px;border:1px solid var(--green);color:var(--green);background:#fff;border-radius:12px;font:600 11.5px Inter,sans-serif;padding:3px 8px;cursor:pointer}
 .tc{width:32px;max-width:100%;height:30px;border-radius:8px;border:0;font:700 15px Inter,sans-serif;cursor:pointer;position:relative}
-.tc.s,.lg b.s{background:var(--green);color:#fff}.tc.p,.lg b.p{background:var(--rbg);color:var(--red)}.tc.n,.lg b.n{background:var(--na);color:#8193a6}
+.tc.s,.lg b.s{background:var(--green);color:#fff}.tc.p,.lg b.p{background:var(--rbg);color:var(--red)}.tc.n,.lg b.n{background:var(--na);color:#8193a6}.tc.m,.lg b.m{background:#1f5fbf;color:#fff}.tc.f,.lg b.f{background:#fff1dc;color:#b45309;font-size:12px}.buh{margin:14px 4px 6px;font-size:14px;color:var(--navy)}.buh span{font-weight:400;color:var(--mute);font-size:12px}
 .tc i{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--amber);border:1.5px solid #fff}
 .many th{font-size:11px!important}.many .tc{width:26px;height:28px;font-size:13px}
 .tb tr.sub td{background:var(--sky);color:var(--navy);font-weight:600;text-align:left;padding:8px;font-size:12.5px;cursor:pointer}
@@ -144,8 +146,15 @@ const wd=(a,b,d)=>{let n=0,x=a;let g=0;while(x<b&&g<400){x=addD(x,1);g++;if(!isO
 const firstRun=!S.cfg&&!S.tasks.length;
 S.cfg=S.cfg||(firstRun?{title:'Data Tracker',dept:'My department',unit:'District',pre:''}:{title:'District data tracker',dept:'Town & City circle',unit:'District',pre:'D-'});
 const C=S.cfg,U=()=>C.unit||'District',Us=()=>U()+'s',ul=()=>U().toLowerCase(),PN=d=>(C.pre||'')+d;
-const PL=(d,dt)=>{const a=away(d,dt||TODAY);if(!a)return PN(d);const b=((S.bus||{})[d]||'').trim();return PN(d)+' (TA '+a.why.toLowerCase()+(b?' – '+b+' kindly share directly':' – kindly arrange')+')'};
+const PL=(d,dt,t)=>{const a=away(d,dt||TODAY);if(!a&&!(t&&hasBU(t,d)))return PN(d);const b=t&&BUL(d).length?buPend(t,d).join(', '):((S.bus||{})[d]||'').trim();if(!a)return PN(d)+(b?' ('+b+' kindly share)':'');return PN(d)+' (TA '+a.why.toLowerCase()+(b?' – '+b+' kindly share directly':' – kindly arrange')+')'};
 const stOf=(t,d)=>(t.st&&t.st[d])||'p';
+const BUL=d=>((S.bus||{})[d]||'').split(',').map(x=>x.trim()).filter(Boolean);
+const BS=b=>b.replace(/^BU[-\s]*/i,'').replace(/^Zone\s*/i,'');
+const tDate=t=>isD(t)&&t.given?t.given:(ui.view==='table'&&ui.date?ui.date:TODAY);
+const hasBU=(t,d)=>!!(t.bu&&t.bu[d]&&Object.keys(t.bu[d]).length);
+const lvOf=(t,d)=>BUL(d).length>0&&!!away(d,tDate(t));
+const buMode=(t,d)=>{const v=stOf(t,d);return (v==='p'&&(lvOf(t,d)||hasBU(t,d)))||(v==='m'&&hasBU(t,d))};
+const buPend=(t,d)=>BUL(d).filter(b=>!(t.bu&&t.bu[d]&&t.bu[d][b]));
 const isMe=t=>!!t.todo||S.mine.includes(t.name);
 const pend=t=>isMe(t)?[]:S.districts.filter(d=>stOf(t,d)==='p');
 const done=t=>isMe(t)?!!t.myDone:pend(t).length===0;
@@ -173,8 +182,8 @@ S.tasks.forEach(t=>{if(done(t)&&!t.doneOn)t.doneOn=TODAY});
 /* a repeating item already done on/after this one's date covers it */
 const prune=()=>{S.tasks=S.tasks.filter(p=>{if(done(p)||!(isW(p)||isM(p))||!p.due)return true;const red=S.tasks.some(d=>d!==p&&d.name===p.name&&done(d)&&d.doneOn&&d.doneOn>=p.due);if(red){S.skip.push(p.name+'|'+p.due);if(p.sched)S.skip.push(p.name+'|'+p.sched)}return !red});};prune();
 const offD=t=>isD(t)&&((t.given&&isOff(t.given))||(t.due&&isOff(t.due)));
-S.tasks=S.tasks.filter(t=>!(offD(t)&&!Object.values(t.st||{}).includes('s')&&!t.myDone));
-const LBL={p:'Pending',s:'Sent',n:'N/A'},NEXT={p:'s',s:'n',n:'p'},MK={s:'✓',p:'✗',n:'–'};
+S.tasks=S.tasks.filter(t=>!(offD(t)&&!Object.values(t.st||{}).some(v=>v==='s'||v==='m')&&!t.myDone));
+const LBL={p:'Pending',s:'Sent',n:'N/A',m:'From BUs'},NEXT={p:'s',s:'n',n:'p',m:'s'},MK={s:'✓',p:'✗',n:'–',m:'M'};
 const byDue=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:0;
 const wa=m=>'whatsapp://send?text='+encodeURIComponent(m);
 const late=t=>!!t.due&&t.due<TODAY&&!done(t);
@@ -190,8 +199,8 @@ const dd=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864
 const effDue=(x,d)=>{let g=0;while(isOff(x)&&g<90){x=addD(x,1);g++}return x};
 const YEST=addD(TODAY,-1);
 const calc=(from,to)=>{if(to>YEST)to=YEST;if(from>to)from=to;const ts=S.tasks.filter(t=>!isMe(t)&&t.due&&!offD(t)&&t.due>=from&&t.due<=to);
- const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0,od=0,ld=0;for(let x=from;x<=to&&x<=TODAY;x=addD(x,1))if(!isOff(x)&&away(d,x))ld++;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n'||(v==='p'&&effDue(t.due,d)>=TODAY))return;req++;if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>effDue(t.due,d))lt++;else on++;if(sd&&t.given)days.push(wd(t.given,sd,d))}else{pn++;od+=wd(effDue(t.due,d),TODAY,d)}});
-  return {d,req,on,lt,pn,od,ld,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
+ const rows=S.districts.map(d=>{let req=0,on=0,lt=0,pn=0,od=0,ld=0,bm=0;for(let x=from;x<=to&&x<=TODAY;x=addD(x,1))if(!isOff(x)&&away(d,x))ld++;const days=[];ts.forEach(t=>{const v=stOf(t,d);if(v==='n'||(v==='p'&&effDue(t.due,d)>=TODAY))return;req++;if(v==='m'){bm++}else if(v==='s'){const sd=(t.sd||{})[d];if(sd&&sd>effDue(t.due,d))lt++;else on++;if(sd&&t.given)days.push(wd(t.given,sd,d))}else{pn++;od+=wd(effDue(t.due,d),TODAY,d)}});
+  return {d,req,on,lt,pn,od,ld,bm,pct:req?Math.round(on*100/req):null,avg:days.length?(days.reduce((a,b)=>a+b,0)/days.length).toFixed(1):'–'}});
  return {from,to,rows,n:ts.length}};
 const report=()=>ui.rp==='c'?calc(ui.rf||addD(YEST,-29),ui.rt||YEST):calc(ui.rp==='m'?YEST.slice(0,8)+'01':addD(YEST,-6),YEST);
 const COLS=['#0057a8','#12a150','#e07b00','#8e44ad','#d92d20','#0097a7','#6d4c41','#c2185b'];
@@ -226,7 +235,7 @@ const card=(t,n)=>{
 <div class="ch"><h2>${n?n+'. ':''}${esc(t.name)}</h2><span class="due">${esc(done(t)?'Done':dueTxt(t))}</span></div>
 <p class="meta">${[r,t.by?'Asked by '+esc(t.by):''].filter(Boolean).join(' · ')}</p>
 ${me?`<button class="fw ${t.myDone?'on':''}" data-a="mydone">${t.myDone?'✓ Prepared · '+esc(nice(t.myDone)):'☐ Tap when prepared'}</button>`:
-`<div class="ds">${S.districts.map(d=>{const v=stOf(t,d),nt=(t.nt||{})[d];return `<div class="dw"><button class="d ${v}" data-a="tog" data-d="${esc(d)}" aria-label="${esc(d)}: ${LBL[v]}"><b>${esc(d)}</b><span>${LBL[v]}</span></button>${nt?`<span class="nt">${esc(nt)}</span>`:''}${away(d,TODAY)?`<span class="nt" style="color:var(--blue)">${esc(away(d,TODAY).why)}</span>`:''}</div>`}).join('')}</div>`}
+`<div class="ds">${S.districts.map(d=>{const v=stOf(t,d),nt=(t.nt||{})[d],bm=v==='p'&&buMode(t,d),cl=bm?'f':v,lb=bm?(BUL(d).length-buPend(t,d).length)+'/'+BUL(d).length+' BUs':LBL[v];return `<div class="dw"><button class="d ${cl}" data-a="tog" data-d="${esc(d)}" aria-label="${esc(d)}: ${lb}"><b>${esc(d)}</b><span>${lb}</span></button>${nt?`<span class="nt">${esc(nt)}</span>`:''}${away(d,TODAY)?`<span class="nt" style="color:var(--blue)">${esc(away(d,TODAY).why)}</span>`:''}</div>`}).join('')}</div>${S.districts.filter(d=>buMode(t,d)).map(d=>`<div class="bur"><b>${esc(d)} BUs:</b>${BUL(d).map(b=>{const on=!!(t.bu&&t.bu[d]&&t.bu[d][b]);return `<button class="bub ${on?'s':'p'}" data-a="butog" data-d="${esc(d)}" data-b="${esc(b)}">${esc(BS(b))} ${on?'✓':'✗'}</button>`}).join('')}</div>`).join('')}`}
 ${done(t)?`<button class="fw ${t.fw?'on':''}" data-a="fw">${t.fw?'✓ Forwarded · '+esc(nice(t.fw)):'☐ Tap when forwarded to boss / dept'}</button>`:''}
 ${ui.edit===t.id?editBox(t):ui.note===t.id?noteBox(t):`<div class="cf">${!me&&!done(t)?'<button class="lk" data-a="alls">All sent ✓</button><button class="lk" data-a="rem">Remind</button>':''}${!me?'<button class="lk" data-a="note">Notes</button>':''}<button class="lk" data-a="edit">Edit</button></div>`}</article>`};
 const todoCard=(t,n)=>`<article class="card todo ${late(t)?'late':''} ${done(t)?'ok':''}" data-id="${esc(t.id)}"><div class="trow"><button class="tick ${t.myDone?'on':''}" data-a="mydone" aria-label="${t.myDone?'Mark not done':'Mark done'}">${t.myDone?'✓':''}</button><div><h2>${n?n+'. ':''}${esc(t.name)}</h2><p class="meta">${[t.by?'Asked by '+esc(t.by):'',t.due?esc((late(t)?'Overdue · ':'By ')+nice(t.due)):'',done(t)?'Done '+esc(nice(t.myDone)):''].filter(Boolean).join(' · ')}</p></div></div>
@@ -238,12 +247,13 @@ const table=()=>{const D=ui.date||TODAY,past=D<TODAY;
  rows.sort((a,b)=>(isD(b)?1:0)-(isD(a)?1:0)||byDue(a,b));
  const op=rows.filter(t=>!t.closed),cl=rows.filter(t=>t.closed);
  const many=S.districts.length>5,cols=S.districts.length+2;
- const rowH=(t,i)=>`<tr data-id="${esc(t.id)}" class="${done(t)?'dn':''} ${t.closed?'cd':''}"><td class="sn">${i+1}</td><td class="nm">${esc(t.name)} <small class="${late(t)?'lt':''}">· ${esc(isD(t)?'Daily':done(t)?'Done':'Share by '+byTxt(t))}</small>${done(t)&&!t.closed?'<br><button class="mv" data-a="close1">Move to completed</button>':''}</td>${S.districts.map(d=>{const v=stOf(t,d),nt=(t.nt||{})[d];return `<td><button class="tc ${v}" data-a="tog" data-d="${esc(d)}" aria-label="${esc(d)}: ${LBL[v]}${nt?' – '+esc(nt):''}">${MK[v]}${nt?'<i></i>':''}</button></td>`}).join('')}</tr>`;
+ const rowH=(t,i)=>`<tr data-id="${esc(t.id)}" class="${done(t)?'dn':''} ${t.closed?'cd':''}"><td class="sn">${i+1}</td><td class="nm">${esc(t.name)} <small class="${late(t)?'lt':''}">· ${esc(isD(t)?'Daily':done(t)?'Done':'Share by '+byTxt(t))}</small>${done(t)&&!t.closed?'<br><button class="mv" data-a="close1">Move to completed</button>':''}</td>${S.districts.map(d=>{const v=stOf(t,d),nt=(t.nt||{})[d],bm=v==='p'&&buMode(t,d),k=BUL(d).length-buPend(t,d).length;return `<td><button class="tc ${bm?'f':v}" data-a="tog" data-d="${esc(d)}" aria-label="${esc(d)}: ${bm?k+' of '+BUL(d).length+' BUs':LBL[v]}${nt?' – '+esc(nt):''}">${bm?k+'/'+BUL(d).length:MK[v]}${nt?'<i></i>':''}</button></td>`}).join('')}</tr>`;
+ const buT=S.districts.map(d=>{const rs=op.map((t,i)=>({t,i})).filter(o=>buMode(o.t,d));if(!rs.length)return '';const a=away(d,D);return `<h4 class="buh">${esc(d)} – ${a?'TA '+esc(a.why.toLowerCase()):'BU status'} <span>(BU status)</span></h4><div class="tws"><table class="tb"><thead><tr><th class="sn">#</th><th class="nm">Data</th>${BUL(d).map(b=>`<th>${esc(BS(b))}</th>`).join('')}</tr></thead><tbody>${rs.map(o=>`<tr data-id="${esc(o.t.id)}"><td class="sn">${o.i+1}</td><td class="nm">${esc(o.t.name)}</td>${BUL(d).map(b=>{const on=!!(o.t.bu&&o.t.bu[d]&&o.t.bu[d][b]);return `<td><button class="tc ${on?'s':'p'}" data-a="butog" data-d="${esc(d)}" data-b="${esc(b)}" aria-label="${esc(b)}: ${on?'Sent':'Pending'}">${on?'✓':'✗'}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}).join('');
  return `<section class="tw"><div class="tt"><div class="dp"><button class="dpb" data-a="dprev" aria-label="Previous day">‹</button><label class="dpk"><h3>Data status · ${esc(nice(D))} <span class="noimg" style="font-size:12px;color:var(--blue)">▾</span></h3><input type="date" id="dpick" value="${D}" max="${TODAY}" aria-label="Pick date"></label><button class="dpb" data-a="dnext" aria-label="Next day" ${past?'':'disabled'}>›</button>${past?'<button class="lk noimg" data-a="dtoday" style="margin-left:4px">Today</button>':''}</div><span>${esc(C.dept)}</span></div>
 <div class="tws"><table class="tb ${many?'many':''}"><thead><tr><th class="sn">#</th><th class="nm">Data</th>${S.districts.map(d=>`<th>${esc(d)}</th>`).join('')}</tr></thead><tbody>
 ${op.length?op.map(rowH).join(''):`<tr><td colspan="${cols}" class="empty">${cl.length?'<b style="color:var(--green)">✓ All data received</b>':past?'No data recorded for this day':'Nothing pending'}</td></tr>`}
 ${cl.length?`<tr class="sub" data-a="tcomp"><td colspan="${cols}">${ui.tcomp?'▾':'▸'} Completed${past?'':' today'} (${cl.length})</td></tr>${ui.tcomp?cl.map((t,i)=>rowH(t,op.length+i)).join(''):''}`:''}
-</tbody></table></div><p class="lg"><b class="s">✓</b>Sent <b class="p">✗</b>Pending <b class="n">–</b>N/A${S.tasks.some(t=>t.nt&&Object.values(t.nt).some(Boolean))?' <b style="background:#b25e00;width:9px;height:9px;border-radius:50%"></b>Note':''}</p></section>`};
+</tbody></table></div>${buT}<p class="lg"><b class="s">✓</b>Sent <b class="p">✗</b>Pending <b class="n">–</b>N/A${rows.some(t=>S.districts.some(d=>stOf(t,d)==='m'||buMode(t,d)))?' <b class="m">M</b>Received from BUs <b class="f">½</b>BUs sent':''}${S.tasks.some(t=>t.nt&&Object.values(t.nt).some(Boolean))?' <b style="background:#b25e00;width:9px;height:9px;border-radius:50%"></b>Note':''}</p></section>`};
 
 const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const stopB=(k,i)=>{const id='r'+k+i;return `<button class="lk del" data-a="rstop" data-k="${k}" data-i="${i}">${cStop===id?'Tap again':'Stop'}</button>`};
@@ -253,12 +263,12 @@ rpt:()=>{const r=report(),rk=r.rows.filter(x=>x.pct!=null&&x.req).sort((a,b)=>b.
 <div class="dq noimg"><button class="chip ${!ui.rp||ui.rp==='w'?'on':''}" data-a="rp" data-v="w">Last 7 days</button><button class="chip ${ui.rp==='m'?'on':''}" data-a="rp" data-v="m">This month</button><button class="chip ${ui.rp==='c'?'on':''}" data-a="rp" data-v="c">Custom</button></div>
 ${ui.rp==='c'?`<div class="noimg" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 8px"><div><label style="margin:0 0 4px;font-size:13px">From</label><input type="date" id="rp-f" value="${esc(ui.rf||addD(YEST,-29))}"></div><div><label style="margin:0 0 4px;font-size:13px">To</label><input type="date" id="rp-t" value="${esc(ui.rt||YEST)}" max="${YEST}"></div></div>`:''}
 <p class="hint" style="margin-bottom:8px">${esc(C.dept)} · ${esc(nice(r.from))} – ${esc(nice(r.to))} · ${r.n} data request${r.n===1?'':'s'}</p>
-<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Asked</th><th>On time</th><th>Late</th><th>Pending</th><th>Leave days</th><th>Score</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.req}</td><td>${x.on}</td><td>${x.lt}</td><td>${x.pn}</td><td>${x.ld||'–'}</td><td><b style="color:${x.pct==null?'inherit':x.pct>=90?'var(--green)':x.pct>=70?'var(--amber)':'var(--red)'}">${x.pct==null?'–':x.pct+'%'}</b></td></tr>`).join('')}</tbody></table></div>
-<button class="lk noimg" data-a="rdet">${ui.rdet?'▾ Hide details':'▸ More details (reply time, days late)'}</button>
-${ui.rdet?`<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Reply time (days)</th><th>Days late (pending)</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.avg}</td><td style="color:${x.od?'var(--red)':'inherit'}">${x.od}</td></tr>`).join('')}</tbody></table></div><p class="hint">Reply time = average working days from request to data received. Days late = total working days the pending items are past their date.</p>`:''}
+<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Asked</th><th>On time</th><th>Late</th><th>Pending</th><th>By me</th><th>Score</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.req}</td><td>${x.on}</td><td>${x.lt}</td><td>${x.pn}</td><td>${x.bm||'–'}</td><td><b style="color:${x.pct==null?'inherit':x.pct>=90?'var(--green)':x.pct>=70?'var(--amber)':'var(--red)'}">${x.pct==null?'–':x.pct+'%'}</b></td></tr>`).join('')}</tbody></table></div>
+<button class="lk noimg" data-a="rdet">${ui.rdet?'▾ Hide details':'▸ More details (reply time, days late, leave)'}</button>
+${ui.rdet?`<div class="tws"><table class="tb rp"><thead><tr><th class="nm">${esc(U())}</th><th>Reply time (days)</th><th>Days late (pending)</th><th>Leave days</th></tr></thead><tbody>${r.rows.map(x=>`<tr><td class="nm"><b>${esc(x.d)}</b></td><td>${x.avg}</td><td style="color:${x.od?'var(--red)':'inherit'}">${x.od}</td><td>${x.ld||'–'}</td></tr>`).join('')}</tbody></table></div><p class="hint">Reply time = average working days from request to data received. Days late = total working days the pending items are past their date.</p>`:''}
 ${chart()}
 ${best?`<div class="ros" style="margin:12px 0 0"><img src="${AV}" alt=""><p>${best.pct===0?'No data received on time yet.':nx&&best.pct-nx.pct<=2?`<b>${esc(best.d)}</b> and <b>${esc(nx.d)}</b> are ${best.pct===nx.pct?'level at '+best.pct+'%':'almost level at '+best.pct+'% and '+nx.pct+'%'}.`:`<b>${esc(best.d)}</b> leads with ${best.pct}% data on time.`}</p></div>`:''}
-<p class="hint">Score = On time ÷ Asked. Late = received after the share-by date. Saturday, Sunday and holidays are not counted. Leave days are shown for information only – they do not change the score. Today is not included – the report runs till yesterday.</p>
+<p class="hint">Score = On time ÷ Asked. Late = received after the share-by date. Saturday, Sunday and holidays are not counted. By me = data you collected from BUs while the TA was away – counted in Asked, not in On time. Leave days are under More details. Today is not included – the report runs till yesterday.</p>
 <div class="row noimg" style="margin-top:10px"><button class="btn pri" data-a="rpimg">Share as image</button><button class="btn" data-a="rptxt">Copy text</button></div></section>`},
 rep:()=>`<section class="panel"><div class="ph"><h3>Repeating items</h3><button class="x" data-a="pclose" aria-label="Close">×</button></div><p class="hint">Changes apply from the next time the item comes.</p>
 <h4>Daily</h4>${S.daily.map((n,i)=>`<div class="rrow"><b>${esc(n)}</b>${stopB('daily',i)}</div>`).join('')||'<p class="hint">None</p>'}
@@ -335,9 +345,9 @@ function render(){
 function renderToast(){clearTimeout(tt);
  tw.innerHTML=ui.toast?`<div class="toast" role="status"><span><b>✓ Received from all ${esc(Us().toLowerCase())}</b><br>${esc(ui.toast.name)}</span><button data-a="undo">Undo</button></div>`:'';
  if(ui.toast)tt=setTimeout(()=>{ui.toast=null;tw.innerHTML=''},7000)}
-function taskMsg(t){return `Reminder: *${t.name}*\nPending from ${pend(t).map(d=>PL(d)).join(', ')}.\nKindly share by ${byTxt(t)}.`}
+function taskMsg(t){return `Reminder: *${t.name}*\nPending from ${pend(t).map(d=>PL(d,null,t)).join(', ')}.\nKindly share by ${byTxt(t)}.`}
 function allMsg(){const open=S.tasks.filter(t=>cur(t)&&!isMe(t)&&!done(t)).sort(byDue),out=['Dear All, the following data is still pending. Kindly share at the earliest:'];
- S.districts.forEach(d=>{const l=open.filter(t=>stOf(t,d)==='p');if(l.length){out.push('','*'+PN(d)+'*'+(away(d,TODAY)?PL(d).slice(PN(d).length):''));l.forEach((t,i)=>out.push(`${i+1}. ${t.name} – by ${byTxt(t)}`))}});return out.join('\n')}
+ S.districts.forEach(d=>{const l=open.filter(t=>stOf(t,d)==='p');if(l.length){out.push('','*'+PN(d)+'*'+(away(d,TODAY)?PL(d).slice(PN(d).length):''));l.forEach((t,i)=>{const bp=hasBU(t,d)?buPend(t,d):null;out.push(`${i+1}. ${t.name} – by ${byTxt(t)}${bp&&bp.length<BUL(d).length?' (pending: '+bp.map(BS).join(', ')+')':''}`)})}});return out.join('\n')}
 const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function upMsg(){let N=addD(TODAY,1),g=0;while(isOff(N)&&g<30){N=addD(N,1);g++}const L=[],seen=new Set();
  const add=(n,due,kind,by,ds)=>{if(S.mine.includes(n)||isD({name:n}))return;const k=n+'|'+due;if(seen.has(k))return;seen.add(k);L.push({n,due,kind,by,ds})};
@@ -378,13 +388,14 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,c=b.closest('[data-id]'),t=c&&S.tasks.find(x=>x.id===c.dataset.id);
  if(a!=='del')cDel=null;if(a!=='stopd'&&a!=='rstop')cStop=null;if(a!=='rsdo')cRes=false;if(a!=='cdel')cCol=null;
  const R=()=>render(),L=()=>renderList();
- if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=(ui.view==='table'&&ui.date&&ui.date<TODAY&&(!t.given||ui.date>=t.given))?ui.date:TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
+ if(a==='butog'&&t){const d=b.dataset.d,bu=b.dataset.b;t.bu=t.bu||{};t.bu[d]=t.bu[d]||{};const dt=(ui.view==='table'&&ui.date&&ui.date<TODAY&&(!t.given||ui.date>=t.given))?ui.date:TODAY;if(t.bu[d][bu])delete t.bu[d][bu];else t.bu[d][bu]=dt;t.st=t.st||{};t.sd=t.sd||{};const prev=stOf(t,d);if(!buPend(t,d).length){t.st[d]='m';t.sd[d]=dt}else if(prev==='m'){t.st[d]='p';delete t.sd[d]}if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
+ else if(a==='tog'&&t){const d=b.dataset.d,prev=stOf(t,d);t.st=t.st||{};t.st[d]=NEXT[prev];t.sd=t.sd||{};if(t.st[d]==='s')t.sd[d]=(ui.view==='table'&&ui.date&&ui.date<TODAY&&(!t.given||ui.date>=t.given))?ui.date:TODAY;else delete t.sd[d];if(done(t)){if(!t.doneOn){t.doneOn=TODAY;ui.toast={id:t.id,d,v:prev,name:t.name}}}else{delete t.doneOn;delete t.closed}prune();save();R()}
  else if(a==='shimg'){shareFlow('t',$('.tw'),'Data-status-'+(ui.date||TODAY)+'.png',b)}
  else if(a==='rpimg'){shareFlow('r',$('#rptbox'),'Submission-report-'+TODAY+'.png',b)}
  else if(a==='rp'){ui.rp=b.dataset.v;delete PEND.r;R()}
  else if(a==='rdet'){ui.rdet=!ui.rdet;delete PEND.r;R()}
- else if(a==='rptxt'){const r=report(),out=['*Data submission report – '+C.dept+'*',nice(r.from)+' to '+nice(r.to),''];r.rows.forEach(x=>out.push(`${PN(x.d)}: score ${x.pct!=null?x.pct+'%':'–'} – ${x.on}/${x.req} on time, late ${x.lt}, pending ${x.pn}${x.ld?', leave days '+x.ld:''}`));copyTxt(out.join('\n'),b,'Copied')}
- else if(a==='alls'&&t){t.st=t.st||{};t.sd=t.sd||{};S.districts.forEach(d=>{if(stOf(t,d)==='p'){t.st[d]='s';t.sd[d]=TODAY}});if(done(t)&&!t.doneOn){t.doneOn=TODAY}prune();save();R()}
+ else if(a==='rptxt'){const r=report(),out=['*Data submission report – '+C.dept+'*',nice(r.from)+' to '+nice(r.to),''];r.rows.forEach(x=>out.push(`${PN(x.d)}: score ${x.pct!=null?x.pct+'%':'–'} – ${x.on}/${x.req} on time, late ${x.lt}, pending ${x.pn}${x.bm?', by me '+x.bm:''}${x.ld?', leave days '+x.ld:''}`));copyTxt(out.join('\n'),b,'Copied')}
+ else if(a==='alls'&&t){t.st=t.st||{};t.sd=t.sd||{};S.districts.forEach(d=>{if(stOf(t,d)==='p'){if(lvOf(t,d)||hasBU(t,d)){t.bu=t.bu||{};t.bu[d]=t.bu[d]||{};BUL(d).forEach(x=>{if(!t.bu[d][x])t.bu[d][x]=TODAY});t.st[d]='m'}else t.st[d]='s';t.sd[d]=TODAY}});if(done(t)&&!t.doneOn){t.doneOn=TODAY}prune();save();R()}
  else if(a==='close1'&&t){t.closed=true;save();L()}
  else if(a==='tcomp'){ui.tcomp=!ui.tcomp;L()}
  else if(a==='mydone'&&t){if(t.myDone){delete t.myDone;delete t.doneOn;delete t.fw}else{t.myDone=TODAY;t.doneOn=TODAY}prune();save();R()}
