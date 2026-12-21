@@ -356,6 +356,7 @@ function upMsg(){let N=addD(TODAY,1),g=0;while(isOff(N)&&g<30){N=addD(N,1);g++}c
  L.sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0);
  const out=['*Upcoming data – kindly arrange in time:*'];
  if(L.length)L.forEach((x,i)=>out.push(`${i+1}. ${x.n}${x.kind?' – '+x.kind.toLowerCase():''}${x.by?' (asked by '+x.by+')':''} – by ${nice(x.due)}${x.ds?' (pending: '+x.ds.map(PN).join(', ')+')':''}`));else out.push('No upcoming data.');
+ if(L.length){const last=L[L.length-1].due,ln=[];S.districts.forEach(d=>{if(!L.some(x=>!x.ds||x.ds.includes(d)))return;const a=S.away.find(v=>v.d===d&&(!v.to||v.to>=TODAY)&&v.from<=last);if(!a)return;const bu=((S.bus||{})[d]||'').trim();ln.push(`*${PN(d)}*: TA ${a.why.toLowerCase()} ${a.from>TODAY?'from '+nice(a.from):'now'}${a.to?' till '+nice(a.to):''} – ${bu?bu+' kindly share directly':'kindly arrange'}`)});if(ln.length)out.push('',...ln)}
  return out.join('\n')}
 function tomMsg(){let N=addD(TODAY,1),g=0;while(isOff(N)&&g<30){N=addD(N,1);g++}
  const L=[],seen=new Set();const add=(n,due,kind,by)=>{if(S.mine.includes(n)||isD({name:n}))return;const k=n+'|'+due;if(seen.has(k))return;seen.add(k);L.push({n,due,kind,by})};
