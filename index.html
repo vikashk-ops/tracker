@@ -230,7 +230,7 @@ const editBox=t=>`<div class="ed"><label for="e-n">Name</label><input type="text
 <label for="e-b">Asked by / department</label><input type="text" id="e-b" list="bylist" value="${esc(t.by||'')}">
 ${!t.todo&&!isMe(t)?`<label>History</label><div style="font-size:14px;line-height:1.7">${S.districts.map(d=>{const v=stOf(t,d),sd=(t.sd||{})[d];return `<div><b>${esc(d)}</b> – ${v==='n'?'N/A':v==='s'?(sd?'received '+esc(nice(sd))+(t.due&&sd>effDue(t.due,d)?' <span style="color:var(--red)">(late)</span>':''):'received (date not recorded)'):'<span style="color:var(--red)">pending</span>'}${(t.nt||{})[d]?' · '+esc(t.nt[d]):''}</div>`}).join('')}<div class="hint">Added on ${esc(nice(t.given))}${t.due?' · share by '+esc(nice(t.due)):''}</div></div>`:''}
 <div class="row" style="margin-top:12px"><button class="btn pri" data-a="esave">Save</button><button class="btn" data-a="ecancel">Cancel</button></div>
-<div class="cf">${rep(t)?`<button class="lk mu" data-a="stopd">${cStop===t.id?'Tap again to stop repeat':'Stop repeat ('+rep(t)+')'}</button>`:''}<button class="lk del" data-a="del">${cDel===t.id?'Tap again to delete':'Delete'}</button></div></div>`;
+<div class="cf">${!t.todo&&!isMe(t)?`<button class="lk" data-a="torem">${isRem(t)?'Move to Data':'Move to Reminders'}</button>`:''}${rep(t)?`<button class="lk mu" data-a="stopd">${cStop===t.id?'Tap again to stop repeat':'Stop repeat ('+rep(t)+')'}</button>`:''}<button class="lk del" data-a="del">${cDel===t.id?'Tap again to delete':'Delete'}</button></div></div>`;
 const noteBox=t=>`<div class="ed"><div class="ph"><h3 style="font-size:15px">Notes per ${esc(ul())}</h3><button class="lk" data-a="ndone">Done</button></div><div class="ntg">${S.districts.map(d=>`<div><label>${esc(d)}</label><input type="text" class="ntin" data-d="${esc(d)}" value="${esc((t.nt||{})[d]||'')}" placeholder="e.g. partial, on mail"></div>`).join('')}</div></div>`;
 
 const card=(t,n)=>{
@@ -433,6 +433,7 @@ document.addEventListener('click',e=>{
  else if(a==='mydone'&&t){if(t.myDone){delete t.myDone;delete t.doneOn;delete t.fw}else{t.myDone=TODAY;t.doneOn=TODAY}prune();save();R()}
  else if(a==='fw'&&t){if(t.fw)delete t.fw;else t.fw=TODAY;save();R()}
  else if(a==='edit'&&t){ui.edit=t.id;ui.note=null;L()}
+ else if(a==='torem'&&t){if(isRem(t)){delete t.rem;S.rems=S.rems.filter(n=>n!==t.name)}else{t.rem=true;if(rep(t)&&!S.rems.includes(t.name))S.rems.push(t.name)}ui.edit=null;ui.tt=isRem(t)?'r':'d';try{localStorage.setItem('ddt-tt',ui.tt)}catch(e){}if(ui.view!=='table')ui.tab=isRem(t)?'rem':'dist';delete PEND.t;save();R()}
  else if(a==='ecancel'){ui.edit=null;L()}
  else if(a==='esave'&&t){const n=$('#e-n').value.trim(),d=$('#e-d').value,by=$('#e-b').value.trim();
    if(n&&n!==t.name){['daily','mine','rems'].forEach(k=>{const i=S[k].indexOf(t.name);if(i>-1)S[k][i]=n});['weekly','monthly'].forEach(k=>S[k].forEach(x=>{if(x.name===t.name)x.name=n}));t.name=n}
